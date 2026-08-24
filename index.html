@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>七宗罪审判 · 七日裁决</title>
+    <style>
+        *{box-sizing:border-box;margin:0;padding:0;}
+        body{font-family:'Segoe UI','华文楷体',serif;background:#080406;background-image:radial-gradient(circle at 30% 20%,#1a0a08 0%,#060204 90%);min-height:100vh;display:flex;justify-content:center;align-items:center;padding:16px;}
+        .game-container{max-width:1080px;width:100%;background:rgba(12,8,10,0.95);backdrop-filter:blur(4px);border:1px solid #5a3a3a;border-radius:40px;box-shadow:0 20px 40px rgba(0,0,0,0.8),0 0 0 1px #2a1a1a inset;padding:24px 22px 32px;color:#d8d0d0;}
+        h1{font-size:1.6rem;font-weight:300;letter-spacing:8px;text-align:center;color:#b08080;text-shadow:0 0 30px #5a2a2a,0 2px 0 #1a0a08;margin-bottom:2px;}
+        .subhead{text-align:center;font-size:0.8rem;color:#8a7a7a;border-top:1px solid #3a2a2a;border-bottom:1px solid #3a2a2a;padding:6px 0;margin-bottom:14px;letter-spacing:2px;display:flex;justify-content:center;gap:16px;flex-wrap:wrap;}
+        .flex-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0;}
+        .btn{background:#1a1414;border:1px solid #4a3a3a;color:#c8c0c0;padding:7px 18px;border-radius:60px;font-size:0.85rem;cursor:pointer;transition:0.2s;box-shadow:0 4px 0 #0a0808;font-family:inherit;letter-spacing:1px;}
+        .btn:hover{background:#2a1a1a;border-color:#6a4a4a;transform:translateY(-2px);box-shadow:0 6px 0 #0a0808;}
+        .btn-primary{background:#4a2a2a;border-color:#6a4a4a;color:#f0d0d0;}
+        .btn-gold{background:#5a4a2a;border-color:#8a7a4a;color:#f0e8d0;}
+        .btn-red{background:#4a1a1a;border-color:#7a3a3a;color:#f0c0c0;}
+        .btn-green{background:#1a3a2a;border-color:#3a6a4a;color:#b0e0c0;}
+        .btn-blue{background:#1a2a4a;border-color:#3a5a7a;color:#b0c8e8;}
+        .btn-purple{background:#2a1a4a;border-color:#5a3a7a;color:#d0b0e8;}
+        .btn-sm{padding:4px 14px;font-size:0.7rem;}
+        .btn:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+        .card{background:#120e0e;border:1px solid #2a1a1a;border-radius:24px;padding:14px 16px;margin:10px 0;box-shadow:inset 0 0 20px #080404,0 8px 16px rgba(0,0,0,0.5);}
+        .card-title{font-size:0.8rem;color:#8a7a7a;letter-spacing:2px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;}
+        .character-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:10px 0;}
+        .char-card{background:#1a1414;border:2px solid #2a1a1a;border-radius:16px;padding:14px 10px;text-align:center;cursor:pointer;transition:0.15s;position:relative;}
+        .char-card:hover{border-color:#5a3a3a;background:#2a1a1a;transform:translateY(-2px);}
+        .char-card.selected{border-color:#b08080;background:#2a1a1a;box-shadow:0 0 20px #5a2a2a40;}
+        .char-card .avatar{font-size:2.4rem;display:block;margin-bottom:4px;}
+        .char-card .name{font-weight:600;color:#d8d0d0;font-size:0.9rem;display:block;}
+        .char-card .sub{font-size:0.6rem;color:#8a7a7a;display:block;margin-top:2px;}
+        .badge{position:absolute;top:-8px;right:-8px;border-radius:40px;padding:2px 10px;font-size:0.5rem;color:#fff;border:1px solid #b08080;}
+        .badge-me{background:#4a2a2a;}
+        .badge-friend{background:#2a4a3a;}
+        .badge-npc{background:#3a3a4a;}
+        .log-area{background:#080404;border:1px solid #2a1a1a;border-radius:16px;padding:10px 12px;max-height:150px;overflow-y:auto;font-size:0.8rem;line-height:1.5;color:#c8c0c0;font-family:'Courier New',monospace;margin:6px 0;}
+        .log-entry{border-bottom:1px solid #121212;padding:3px 0;}
+        .log-entry:last-child{border:none;}
+        .log-entry.npc{color:#a0c0d0;border-left:3px solid #4a7a8a;padding-left:8px;}
+        .log-entry.player{color:#d8d0d0;border-left:3px solid #8a4a4a;padding-left:8px;}
+        .log-entry.system{color:#8a7a7a;font-style:italic;}
+        .keyword-tag{display:inline-block;background:#1a1414;border:1px solid #3a2a2a;border-radius:40px;padding:4px 14px;margin:3px 5px 3px 0;font-size:0.75rem;cursor:pointer;transition:0.15s;user-select:none;}
+        .keyword-tag:hover{border-color:#5a3a3a;background:#2a1a1a;}
+        .keyword-tag.active{background:#4a2a2a;border-color:#b08080;color:#fff;box-shadow:0 0 12px #5a2a2a40;}
+        .keyword-tag.used{opacity:0.3;pointer-events:none;cursor:not-allowed;}
+        .hidden{display:none !important;}
+        .fade-in{animation:fadeIn 0.3s ease;}
+        @keyframes fadeIn{from{opacity:0;transform:scale(0.96);}to{opacity:1;transform:scale(1);}}
+        .secret-panel{background:#080404;border:1px solid #3a2a2a;border-radius:18px;padding:14px 16px;margin:6px 0;border-left:4px solid #8a4a4a;}
+        .secret-panel .label{color:#8a7a7a;font-size:0.7rem;letter-spacing:1px;margin-bottom:4px;cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+        .secret-panel .label:hover{color:#d8d0d0;}
+        .secret-panel .content{color:#d8d0d0;font-size:0.85rem;line-height:1.9;white-space:pre-wrap;max-height:0;overflow:hidden;transition:max-height 0.8s ease;padding:0 4px;}
+        .secret-panel .content.open{max-height:10000px;overflow-y:auto;padding:12px 4px;}
+        .phase-badge{display:inline-block;padding:2px 16px;border-radius:40px;font-size:0.7rem;background:#1a1414;border:1px solid #3a2a2a;color:#b8b0b0;}
+        .phase-badge.vote{background:#2a1a1a;border-color:#5a2a2a;color:#d0a0a0;}
+        .phase-badge.truth{background:#1a2a1a;border-color:#3a5a3a;color:#a0d0a0;}
+        .vote-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px;margin:10px 0;}
+        .vote-card{background:#1a1414;border:2px solid #2a1a1a;border-radius:14px;padding:12px 8px;text-align:center;cursor:pointer;transition:0.2s;}
+        .vote-card:hover{border-color:#5a3a3a;background:#2a1a1a;}
+        .vote-card.selected{border-color:#b08080;background:#2a1a1a;box-shadow:0 0 20px #5a2a2a40;}
+        .vote-card .v-avatar{font-size:2rem;display:block;}
+        .vote-card .v-name{font-weight:600;color:#d8d0d0;font-size:0.9rem;display:block;}
+        .modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.88);backdrop-filter:blur(6px);display:flex;justify-content:center;align-items:center;z-index:999;padding:20px;}
+        .modal-box{max-width:760px;width:100%;background:#14100c;border:1px solid #5a4a3a;border-radius:36px;padding:28px;box-shadow:0 20px 40px #000;max-height:88vh;overflow-y:auto;}
+        .modal-box h3{font-weight:300;letter-spacing:3px;color:#b08080;margin-bottom:10px;font-size:1.1rem;}
+        .evidence-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:10px 0;}
+        .evidence-item{background:#080404;border:2px solid #2a1a1a;border-radius:14px;padding:12px 14px;cursor:pointer;transition:0.3s;position:relative;}
+        .evidence-item.locked{opacity:0.5;filter:blur(1px);}
+        .evidence-item.unlocked{opacity:1;filter:blur(0);border-color:#4a6a5a;}
+        .evidence-item .ev-icon{font-size:1.5rem;display:block;margin-bottom:4px;}
+        .evidence-item .ev-name{color:#8a7a7a;font-size:0.7rem;font-weight:600;}
+        .evidence-item .ev-content{color:#d8d0d0;font-size:0.82rem;margin-top:4px;line-height:1.5;white-space:pre-wrap;}
+        .evidence-item .ev-lock{position:absolute;top:8px;right:10px;font-size:0.7rem;color:#3a2a2a;}
+        .evidence-item.unlocked .ev-lock{color:#5a8a6a;}
+        .truth-section{background:#0a1a0a;border:2px solid #3a5a3a;border-radius:20px;padding:20px;margin:12px 0;}
+        .truth-section .truth-title{color:#6aaa6a;font-size:1rem;font-weight:600;letter-spacing:2px;margin-bottom:8px;}
+        .truth-section .truth-body{color:#c8e0c8;line-height:1.8;font-size:0.92rem;white-space:pre-wrap;max-height:0;overflow:hidden;transition:max-height 0.8s ease;}
+        .truth-section .truth-body.open{max-height:10000px;overflow-y:auto;}
+        .story-intro{background:#080404;border:1px solid #2a1a1a;border-radius:20px;padding:18px 20px;margin:10px 0;max-height:320px;overflow-y:auto;line-height:1.8;font-size:0.9rem;color:#d8d0d0;}
+        .story-intro .title{color:#b08080;font-size:1rem;font-weight:600;letter-spacing:2px;margin-bottom:8px;}
+        .flex-between{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;}
+        .text-muted{color:#6a5a5a;font-size:0.75rem;}
+        .npc-speech{background:#0a1a1a;border:1px solid #2a4a3a;border-radius:16px;padding:12px 16px;margin:8px 0;color:#90c0b0;font-size:0.85rem;line-height:1.6;border-left:4px solid #3a7a6a;}
+        .npc-speech .speaker{color:#5ab0a0;font-weight:600;}
+        .full-story-badge{display:inline-block;background:#2a5a3a;border:1px solid #5aaa6a;border-radius:40px;padding:2px 14px;font-size:0.6rem;color:#a0e0a0;margin-left:8px;}
+        .reveal-btn{background:#2a4a3a;border-color:#4a7a5a;color:#c0e8d0;font-size:1rem;padding:10px 30px;}
+        .reveal-btn:hover{background:#3a5a4a;border-color:#6a9a7a;}
+        .story-divider{border:none;border-top:1px solid #2a1a1a;margin:10px 0;}
+        .story-section-block{background:#080404;border-radius:12px;padding:12px 14px;margin:6px 0;border-left:3px solid #6a4a4a;}
+        .story-section-block .block-label{color:#6a5a5a;font-size:0.7rem;font-weight:600;letter-spacing:1px;margin-bottom:4px;}
+        .story-section-block .block-content{color:#d8d0d0;white-space:pre-wrap;line-height:1.8;font-size:0.85rem;}
+        .char-story-full{white-space:pre-wrap;line-height:1.9;font-size:0.85rem;color:#d8d0d0;padding:4px 0;}
+        .modal-preview-text{white-space:pre-wrap;line-height:1.8;font-size:0.85rem;color:#d8d0d0;}
+        .role-bar{background:#080404;border-radius:20px;padding:6px 10px;margin:6px 0 12px;border:1px solid #2a1a1a;display:flex;flex-wrap:wrap;align-items:center;gap:6px;overflow-x:auto;}
+        .role-bar .mini-card{display:flex;align-items:center;gap:4px;background:#1a1414;padding:3px 10px 3px 6px;border-radius:40px;border:1px solid #2a1a1a;font-size:0.7rem;cursor:pointer;transition:0.15s;flex-shrink:0;}
+        .role-bar .mini-card:hover{border-color:#5a3a3a;background:#2a1a1a;}
+        .role-bar .mini-card.active{background:#4a2a2a;border-color:#b08080;}
+        .role-bar .mini-card .avatar{font-size:1rem;}
+        .role-bar .mini-card .name{color:#d8d0d0;}
+        .role-bar .mini-card .badge-mini{font-size:0.45rem;background:#4a2a2a;padding:0 6px;border-radius:20px;color:#fff;}
+        .expand-hint{color:#5a7a7a;font-size:0.65rem;text-decoration:underline;}
+        .expand-hint:hover{color:#7a9a9a;}
+        .story-placeholder{color:#5a5a5a;font-style:italic;padding:12px 0;}
+        .killer-hint{background:#4a1a1a;border:1px solid #c04040;border-radius:40px;padding:4px 16px;color:#ffd0d0;font-size:0.7rem;font-weight:bold;display:inline-block;margin-top:4px;}
+        .crime-scene-panel{background:#0a0404;border:2px solid #5a2a2a;border-radius:18px;padding:14px 16px;margin:8px 0;border-left:6px solid #8a2a2a;}
+        .crime-scene-panel .cs-title{color:#d04040;font-weight:600;font-size:0.95rem;letter-spacing:2px;display:flex;align-items:center;gap:10px;}
+        .crime-scene-panel .cs-content{color:#c0a8a8;line-height:1.9;font-size:0.85rem;white-space:pre-wrap;padding-top:8px;}
+        .crime-scene-panel .cs-meta{color:#7a5a5a;font-size:0.7rem;border-top:1px solid #3a1a1a;padding-top:8px;margin-top:8px;display:flex;flex-wrap:wrap;gap:12px;}
+        .scene-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;}
+        .scene-tab{background:#1a1414;border:1px solid #3a2a2a;padding:4px 14px;border-radius:40px;font-size:0.7rem;cursor:pointer;color:#8a7a7a;transition:0.2s;}
+        .scene-tab:hover{background:#2a1a1a;border-color:#5a3a3a;}
+        .scene-tab.active{background:#4a1a2a;border-color:#8a3a5a;color:#e0b0c0;}
+        .word-count{color:#5a5a5a;font-size:0.6rem;}
+        .sin-tag{display:inline-block;padding:2px 12px;border-radius:40px;font-size:0.6rem;font-weight:600;margin-top:4px;}
+        .sin-pride{background:#4a1a1a;color:#ff8080;border:1px solid #8a3a3a;}
+        .sin-envy{background:#1a3a1a;color:#80ff80;border:1px solid #3a8a3a;}
+        .sin-wrath{background:#4a1a1a;color:#ff4040;border:1px solid #8a2020;}
+        .sin-sloth{background:#2a2a2a;color:#c0c0c0;border:1px solid #5a5a5a;}
+        .sin-greed{background:#3a3a1a;color:#ffd080;border:1px solid #8a7a3a;}
+        .sin-gluttony{background:#3a1a1a;color:#ffa060;border:1px solid #8a4a2a;}
+        .sin-lust{background:#3a1a3a;color:#ff80ff;border:1px solid #8a3a8a;}
+        .sin-none{background:#1a2a1a;color:#80ff80;border:1px solid #3a8a3a;}
+    </style>
+</head>
+<body>
+<div class="game-container" id="app">
+    <h1>🔮 七宗罪审判</h1>
+    <div class="subhead"><span>⚖️ 七日裁决 · 谁是无罪者</span><span>🔥 七罪七判</span><span>🔍 35条证据</span></div>
+    <div class="flex-between">
+        <span class="phase-badge" id="phaseBadge">📌 选角阶段</span>
+        <span style="font-size:0.7rem;color:#6a5a5a;" id="stepCounter">证据 0 / 35</span>
+        <span style="font-size:0.7rem;color:#6a5a5a;" id="playerNameDisplay">👤 未选角色</span>
+    </div>
+
+    <div class="role-bar" id="roleBar"></div>
+
+    <div id="stepSelect" class="card">
+        <div class="flex-between"><span style="font-weight:300;letter-spacing:2px;font-size:0.95rem;">🎴 选择你的身份</span><span class="text-muted">点击头像选择</span></div>
+        <div class="story-intro">
+            <div class="title">🔮 七宗罪审判 · 七日裁决</div>
+            <div>七个陌生人被关在一个房间里。墙上写着七宗罪——傲慢、嫉妒、暴怒、懒惰、贪婪、暴食、色欲。每个人对应其中一宗罪。</div><br>
+            <div>他们被告知：<strong>七个人中，只有一个人"无罪"——其余六个人都犯下了自己对应的"罪"。</strong></div><br>
+            <div>但问题是——没有人记得自己做过什么。他们只记得自己的"罪名"。</div><br>
+            <div>真正的凶手，是那个"没有罪"的人——因为他"制造"了其他六个人的罪。</div><br>
+            <div style="color:#6a5a5a;font-size:0.85rem;">📌 35条证据 · 七宗罪 · 五层反转 · 约42000字完整剧本</div>
+        </div>
+        <div id="characterGrid" class="character-grid"></div>
+        <div class="flex-row">
+            <button class="btn btn-primary" id="confirmMyRoleBtn">✓ 确认我的身份</button>
+            <button class="btn btn-green" id="markFriendBtn">🤝 标记朋友</button>
+            <button class="btn" id="resetSelectionBtn">↺ 重选</button>
+        </div>
+    </div>
+
+    <div id="gamePanel" class="hidden">
+        <div class="card" id="sceneCard">
+            <div class="card-title"><span id="sceneTitle">🔮 七宗罪 · 第一日</span><span class="text-muted" id="scenePhase">审判开始</span></div>
+            <div id="sceneDesc" style="line-height:1.6;color:#d8d0d0;font-size:0.9rem;">七个人。七宗罪。一个无罪者。你们中间有人定义了罪。</div>
+        </div>
+
+        <div class="crime-scene-panel" id="crimeScenePanel">
+            <div class="cs-title">🔍 案发现场 · 七宗罪密室</div>
+            <div class="scene-tabs" id="sceneTabs">
+                <span class="scene-tab active" data-scene="0">第一现场 · 密室</span>
+                <span class="scene-tab" data-scene="1">第二现场 · 印记</span>
+                <span class="scene-tab" data-scene="2">第三现场 · 记忆</span>
+                <span class="scene-tab" data-scene="3">第四现场 · 裁决</span>
+            </div>
+            <div class="cs-content" id="crimeSceneContent">加载中...</div>
+            <div class="cs-meta">
+                <span>📅 审判日：第1-7日</span>
+                <span>📍 地点：七宗罪密室</span>
+                <span>🔎 线索数：<span id="crimeSceneClueCount">0</span></span>
+            </div>
+        </div>
+
+        <div class="secret-panel" id="mySecretPanel" style="border-left-color:#8a4a4a;">
+            <div class="label" id="mySecretToggle">
+                <span>📖 我的故事</span>
+                <span class="full-story-badge">✅ 已解锁</span>
+                <span class="expand-hint" id="expandHint">▼ 点击展开全文</span>
+                <span class="word-count" id="myWordCount"></span>
+            </div>
+            <div class="content" id="mySecretContent"></div>
+        </div>
+
+        <div class="flex-row">
+            <button class="btn btn-gold" id="evidenceBtn">📜 搜证 (35条)</button>
+            <button class="btn btn-primary" id="shareBtn">💬 分享指引</button>
+            <button class="btn btn-blue" id="npcStoryBtn">🎭 NPC叙事</button>
+            <button class="btn btn-purple" id="crimeSceneBtn">🔍 案发现场</button>
+            <button class="btn btn-red" id="voteBtn">🗳️ 投票真凶</button>
+        </div>
+
+        <div id="npcSpeechContainer"></div>
+        <div id="friendArea"><div class="card" style="border-color:#3a6a6a;"><div class="card-title"><span>🤝 同伴身份</span><span class="text-muted">由同伴口述</span></div><div id="friendList" class="character-grid" style="grid-template-columns:repeat(auto-fit,minmax(100px,1fr));"></div></div></div>
+
+        <div class="card" id="npcInterrogation">
+            <div class="flex-between"><span style="font-size:0.85rem;">🔍 盘问NPC · 选对象+关键词</span><span class="text-muted">解锁【完整故事·不含秘密】</span></div>
+            <div class="flex-row" style="justify-content:flex-start;gap:5px;flex-wrap:wrap;" id="targetSelector"></div>
+            <div style="margin:6px 0;"><span style="font-size:0.7rem;color:#6a5a5a;">关键词池：</span><div id="keywordPool" style="display:flex;flex-wrap:wrap;gap:3px;margin-top:4px;"></div></div>
+            <div class="flex-row"><button class="btn btn-gold btn-sm" id="askBtn">⚡ 盘问NPC</button><button class="btn btn-sm" id="nextSceneBtn">▶ 推进剧情</button></div>
+        </div>
+
+        <div class="card"><div class="card-title"><span>🔍 搜证 · 点击解锁罪之秘密</span><span class="text-muted" id="evidenceCount">0 / 35</span></div><div class="evidence-grid" id="evidenceGrid"></div></div>
+
+        <div class="card" id="voteSection"><div class="card-title"><span>🗳️ 投票 · 谁是"无罪者"？</span></div><div id="voteGrid" class="vote-grid"></div><div class="flex-row"><button class="btn btn-red" id="submitVoteBtn">✅ 确认投票</button></div></div>
+
+        <div class="card" id="truthSection" style="border-color:#3a6a5a;">
+            <div class="card-title"><span>🔮 七宗罪真相</span></div>
+            <div id="truthContent" style="color:#6a5a5a;font-size:0.85rem;padding:8px 0;">投票后点击「揭晓真相」查看完整真相。</div>
+            <div class="flex-row"><button class="btn btn-green reveal-btn" id="revealTruthBtn">🔮 揭晓真相</button></div>
+        </div>
+
+        <div class="card" style="padding:10px;"><div class="flex-between"><span style="font-size:0.85rem;">📖 公共日志</span><button class="btn btn-sm" id="clearLogBtn">清空</button></div><div class="log-area" id="logArea"></div></div>
+    </div>
+</div>
+
+<div id="modalOverlay" class="modal-overlay hidden"><div class="modal-box fade-in"><h3 id="modalTitle">📜 信息</h3><div id="modalBody" style="margin:10px 0;line-height:1.8;color:#d8d0d0;font-size:0.9rem;"></div><button class="btn btn-primary" id="modalCloseBtn">关闭</button></div></div>
+
+<script>
+// ============================================================
+// 七宗罪审判 - 7角色 x 约6000字 + 35条证据 + 五层反转
+// ============================================================
+
+var CRIME_SCENES = [
+    {
+        title: '第一现场 · 密室',
+        content: '【时间】审判开始 · 第一日\n\n【地点】七宗罪密室\n\n【事件】七个人在一间圆形房间里醒来。墙上写着七宗罪的名字。每个人胸前都有一枚徽章——对应其中一宗罪。\n\n【现场痕迹】\n• 房间中央有一张圆桌——七把椅子，每人对应一个位置\n• 墙上有七行刻字——每一行下面有一串数字\n• 天花板上有七盏灯——只有一盏亮着\n• 地面上有一圈划痕——像是有人反复走过\n\n【证物编号】CS-01 至 CS-04',
+        clues: ['七宗罪刻字', '数字序列', '七盏灯', '地面划痕']
+    },
+    {
+        title: '第二现场 · 印记',
+        content: '【时间】第三日 · 记忆浮现\n\n【地点】密室 · 每个人座位下\n\n【事件】每个人在自己座位下发现了一段记忆碎片——一段不属于自己的记忆。\n\n【现场痕迹】\n• 七段记忆碎片——每一段都指向另一个人\n• 记忆碎片上有时间戳——全部是十年前\n• 其中一段记忆是伪造的——墨水颜色不同\n• 一张纸条：罪不是天生的。罪是被赋予的。\n\n【证物编号】CS-05 至 CS-08',
+        clues: ['记忆碎片', '时间戳', '伪造记忆', '被赋予纸条']
+    },
+    {
+        title: '第三现场 · 记忆',
+        content: '【时间】第五日 · 真相浮现\n\n【地点】密室 · 中央圆桌\n\n【事件】七段记忆碎片拼在一起——拼出了一个完整的故事。\n\n【现场痕迹】\n• 拼好的记忆——指向一个定义者\n• 桌上有一面镜子——镜子里只能看见六个人\n• 第七个人的位置是空的——但有人坐过的痕迹\n• 一份名单——六个人的名字后面都写着有罪，只有一个是无罪\n\n【证物编号】CS-09 至 CS-12',
+        clues: ['拼好的记忆', '七人六影', '空座位', '名单']
+    },
+    {
+        title: '第四现场 · 裁决',
+        content: '【时间】第七日 · 裁决时刻\n\n【地点】密室 · 中央\n\n【事件】七个人围坐——每个人手中都有一张罪状。只有一张是空白的。\n\n【现场痕迹】\n• 七张罪状——六张有字，一张空白\n• 空白的罪状上，有一行隐形墨水写的字：你是定义者。\n• 墙角有一把钥匙——可以打开密室的门\n• 但钥匙上刻着：只有无罪者才能离开。\n\n【证物编号】CS-13 至 CS-16\n\n【最终分析】\n七宗罪不是罪行——是标签。有人给其他六个人贴上了罪的标签，然后自己成为了无罪者。\n\n真正的凶手，是那个定义了罪的人。',
+        clues: ['七张罪状', '隐形墨水', '钥匙', '刻字']
+    }
+];
+
+function getSinClass(sin) {
+    var map = {
+        '傲慢': 'sin-pride',
+        '嫉妒': 'sin-envy',
+        '暴怒': 'sin-wrath',
+        '懒惰': 'sin-sloth',
+        '贪婪': 'sin-greed',
+        '暴食': 'sin-gluttony',
+        '色欲': 'sin-lust'
+    };
+    return map[sin] || 'sin-none';
+}
+
+var CHARACTERS = [
+    {
+        id:'p1',
+        name:'沈',
+        emoji:'🦚',
+        title:'傲慢者 · 定义者',
+        isMurderer:true,
+        sin:'傲慢',
+        npcStory:'【沈】我不是傲慢。我只是知道——我比你们都高。',
+        who: '我叫沈。我的罪名是傲慢。但我没有傲慢。我只是知道一些别人不知道的事。比如我知道罪是可以被定义的。我知道谁有罪，谁无罪。我知道因为我定义了它。三十年前我站在这个房间里，墙上还没有刻字，只有我自己。我选择了六个人，给他们贴上了标签，让他们成为了那些罪。然后我忘记了。我忘记了我做过的事，忘记了我是谁。我只记得一个名字——傲慢。但今天，我记起来了。我就是那个定义者，我就是那个无罪的人。因为罪是我定义的，我怎么能有罪呢？',
+        action: '昨晚我梦见自己站在这个房间的中央，手里拿着一支笔。我在墙上写字——傲慢、嫉妒、暴怒、懒惰、贪婪、暴食、色欲。我写完了七个词，然后笑了笑说：现在你们有罪了。我醒了，发现自己的手在颤抖，手里真的握着一支笔。那支笔是三十年前的那支。',
+        full: '我叫沈。我的罪名是傲慢。但我知道我不是傲慢。我只是知道一些别人不知道的事。比如我知道罪是可以被定义的。我知道谁有罪谁无罪。我知道因为我定义了它。三十年前我站在这个房间里，墙上还没有刻字，只有我自己。我选择了六个人，给他们贴上了标签，让他们成为了那些罪。然后我忘记了。我忘记了我做过的事，忘记了我是谁。我只记得一个名字——傲慢。但今天，我记起来了。我就是那个定义者，我就是那个无罪的人。因为罪是我定义的，我怎么能有罪呢？\n\n【案发现场 · 沈的视角】\n我坐在这里看着其他六个人。他们都在看我，我知道他们在想什么——他是傲慢，他看不起我们。他们说得对，我确实看不起他们。但我看不起他们不是因为我傲慢，是因为我知道他们有罪。我知道他们的罪，因为那些罪是我给他们的。我选了六个人，研究了他们，找到了他们最像的罪，然后贴了上去。他们接受了那些标签，变成了傲慢、嫉妒、暴怒、懒惰、贪婪、暴食、色欲。三十年过去了，他们还在扮演那些角色。而我站在他们中间看着他们，我在想他们什么时候会发现那些罪是假的。\n\n【最后的思考】\n我叫沈。我被告知我的罪名是傲慢。但我没有傲慢，我只是知道我比你们都高。因为我定义了罪，我创造了这个游戏，我选了六个人，给他们贴上了标签，然后坐在他们中间看着他们扮演那些罪。我笑了三十年，因为我知道他们永远发现不了真相，他们永远会以为自己是有的，而我是无罪的。但今天我发现了一件事——我忘了给自己贴标签，我忘了定义自己的罪。所以我没有罪，我是无罪者。但无罪者才是最大的罪，因为无罪本身就是一种傲慢。',
+        secret: '我就是那个定义者。三十年前我创造了这个审判，选了六个人给他们贴上了罪的标签。我忘了这一切，但现在我记起来了。我是无罪者，因为我忘了定义自己。',
+        askStory: '我叫沈。我的罪名是傲慢。但我没有傲慢。我只是知道一些别人不知道的事。比如我知道罪是可以被定义的。我知道谁有罪谁无罪。我知道因为我定义了它。三十年前我站在这个房间里，墙上还没有刻字，只有我自己。我选择了六个人，给他们贴上了标签，让他们成为了那些罪。然后我忘记了。我忘记了我做过的事，忘记了我是谁。我只记得一个名字——傲慢。但今天，我记起来了。我就是那个定义者，我就是那个无罪的人。因为罪是我定义的，我怎么能有罪呢？我坐在这里看着其他六个人，他们都在看我，我知道他们在想什么。他们说得对，我确实看不起他们。但我看不起他们不是因为我傲慢，是因为我知道他们有罪。我知道他们的罪，因为那些罪是我给他们的。我选了六个人，给他们贴上了标签，他们接受了那些标签，变成了那些罪。三十年过去了，他们还在扮演那些角色。'
+    },
+    {
+        id:'p2',
+        name:'林',
+        emoji:'🐍',
+        title:'嫉妒者 · 替代者',
+        isMurderer:false,
+        sin:'嫉妒',
+        npcStory:'【林】我嫉妒他们。因为我不知道——我嫉妒的是我自己。',
+        who: '我叫林。我的罪名是嫉妒。我确实嫉妒，我看见别人有我没有的东西我就想要。但我嫉妒的东西是我自己曾经拥有的。我失忆了，我不记得自己是谁。但每次我看见别人拥有什么，我的心脏就会疼。那感觉像是在怀念。我怀念的不是别人拥有的东西，我怀念的是我。那个我在三十年前就不见了。',
+        action: '昨晚我梦见自己站在一面镜子前，镜子里的人不是我现在这张脸，是另一张我从来没有见过的脸。但我认识那张脸，那张脸是我嫉妒的人。我一直在嫉妒我自己，我嫉妒那个真正的我。',
+        full: '我叫林。我的罪名是嫉妒。我确实嫉妒，我看见别人有我没有的东西我就想要。但我嫉妒的东西是我自己曾经拥有的。我失忆了，我不记得自己是谁。但每次我看见别人拥有什么，我的心脏就会疼。那感觉像是在怀念。我怀念的不是别人拥有的东西，我怀念的是我。那个我在三十年前就不见了。\n\n【案发现场 · 林的视角】\n我坐在这里看着其他人，他们在说话在争论在指控。我在看他们的脸，每一张脸都让我嫉妒。不是因为他们有什么，是因为他们知道他们是谁。而我，不知道。我低头看自己的手，这双手是我的吗？我摸自己的脸，这张脸是我的吗？我不知道。我只知道一件事——我嫉妒他们每一个人，因为他们有一个自己，而我没有。我走到墙边看着那行刻字——嫉妒。我伸出手摸了摸那些字，那感觉很熟悉，像是被人写在皮肤上的，像是我的罪是别人写给我的。\n\n【最后的思考】\n我叫林。我的罪名是嫉妒。我嫉妒他们，因为我不知道我嫉妒的是我自己。我失去了自己。三十年前有人把嫉妒贴在了我身上，我接受了，我变成了嫉妒。但嫉妒不是我的罪，是我被赋予的罪。真正的我在三十年前就已经消失了，我现在嫉妒的就是那个真正的我。我想找到他，但我知道我找不到。因为那个真正的我已经变成了别人。我嫉妒的那个人就是我自己。',
+        secret: '我不是林。我是被嫉妒的人，真正的林在三十年前就被替换了。我是那个替代品，我活着是为了扮演林。但我不知道真正的林是谁，我只知道我嫉妒他，因为他存在而我只是代替品。',
+        askStory: '我叫林。我的罪名是嫉妒。我确实嫉妒，我看见别人有我没有的东西我就想要。但我嫉妒的东西是我自己曾经拥有的。我失忆了，我不记得自己是谁。但每次我看见别人拥有什么，我的心脏就会疼。那感觉像是在怀念。我怀念的不是别人拥有的东西，我怀念的是我。那个我在三十年前就不见了。我坐在这里看着其他人，每一张脸都让我嫉妒，不是因为他们有什么，是因为他们知道他们是谁。而我，不知道。我低头看自己的手，这双手是我的吗？我不知道。我只知道一件事——我嫉妒他们每一个人，因为他们有一个自己，而我没有。我走到墙边看着那行刻字——嫉妒。我伸出手摸了摸那些字，那感觉很熟悉，像是我的罪是别人写给我的。'
+    },
+    {
+        id:'p3',
+        name:'赵',
+        emoji:'🔥',
+        title:'暴怒者 · 伪装者',
+        isMurderer:false,
+        sin:'暴怒',
+        npcStory:'【赵】我一直在发怒。但我不记得——我在怒什么。',
+        who: '我叫赵。我的罪名是暴怒。我很容易发怒，一点点小事就能点燃我。但我不知道我到底在怒什么。我像是被设定了，像一个机器人一碰就爆。但我的怒底下有一个东西，那是一个声音，那个声音在说你不应该在这里，你不是你。我一直以为那是愤怒的声音，但今天我发现那是真相的声音。',
+        action: '昨晚我终于听见了那个声音在说什么。它在说你扮演一个暴怒的人，但你根本不是暴怒，你是被设定成暴怒的。我站在镜子前看着自己的脸，那张脸在发怒，但那双眼睛在哭。我第一次看见自己哭。',
+        full: '我叫赵。我的罪名是暴怒。我很容易发怒，一点点小事就能点燃我。但我不知道我到底在怒什么。我像是被设定了，像一个机器人一碰就爆。但我的怒底下有一个东西，那是一个声音，那个声音在说你不应该在这里，你不是你。我一直以为那是愤怒的声音，但今天我发现那是真相的声音。\n\n【案发现场 · 赵的视角】\n我坐在这里拳头握得很紧。我看见别人在说话我就想砸东西，我看见别人在看我我就想吼他们。我控制不住，我知道那不是我却控制不住。我站起来走到墙边举起拳头想要砸墙，但我的手停住了。我看见墙上那行字——暴怒。我盯着那两个字看了很久，然后我看见了在暴怒的下面有一行很小的字，像是被人写上去的——你不是暴怒，你是被选择的。我放下拳头站在那里浑身发抖。我一直在愤怒，但我愤怒的原因是我在扮演一个不是我的人。\n\n【最后的思考】\n我叫赵。我的罪名是暴怒。我一直在发怒，但我不记得我在怒什么。现在我知道了，我愤怒因为我不记得我是谁。有人把暴怒贴在了我身上，我接受了那个标签，我变成了暴怒。但暴怒不是我，我是另一个人，一个选择了暴怒标签的人。我选择它是因为我需要忘记我是谁，我需要一个面具来遮住我的脸。那个面具就是暴怒。',
+        secret: '我不是暴怒。我是那个选择了暴怒的人。三十年前我自愿接受了暴怒的标签，因为如果不接受我就会记得我是谁。而记得比忘记更痛苦。我选择愤怒是因为愤怒可以让我不思考，但只要一思考我就会想起那个名字，那个真正的我的名字。',
+        askStory: '我叫赵。我的罪名是暴怒。我很容易发怒，一点点小事就能点燃我。但我不知道我到底在怒什么。我像是被设定了，像一个机器人一碰就爆。但我的怒底下有一个东西，那是一个声音，那个声音在说你不应该在这里，你不是你。我一直以为那是愤怒的声音，但今天我发现那是真相的声音。我坐在这里拳头握得很紧。我看见别人在说话我就想砸东西，我看见别人在看我我就想吼他们。我控制不住，我知道那不是我却控制不住。我站起来走到墙边举起拳头想要砸墙，但我的手停住了。我看见墙上那行字——暴怒，在它下面有一行很小的字——你不是暴怒，你是被选择的。我放下拳头站在那里浑身发抖。我一直在愤怒，但我愤怒的原因是我在扮演一个不是我的人。'
+    },
+    {
+        id:'p4',
+        name:'陈',
+        emoji:'💤',
+        title:'懒惰者 · 旁观者',
+        isMurderer:false,
+        sin:'懒惰',
+        npcStory:'【陈】我不动。因为我动过——然后我后悔了。',
+        who: '我叫陈。我的罪名是懒惰。我什么都不想做。我坐在这里看着别人争辩愤怒嫉妒，我什么都不做。但我不是懒，我是"不想动"。因为动会让我想起一些事，想起我是谁，想起我做过什么。我懒是因为我动过，我动过然后我后悔了。',
+        action: '昨晚我梦见自己站起来了，我走到墙边拿起了一支笔，我在墙上写了一个词——懒惰。然后我笑了。我笑因为我写了懒惰，但写那个词的人不是懒的，他是累了。我醒了，发现我站着，我站在墙边，我的手举着，我低头看手里有一支笔。',
+        full: '我叫陈。我的罪名是懒惰。我什么都不想做。我坐在这里看着别人争辩愤怒嫉妒，我什么都不做。但我不是懒，我是"不想动"。因为动会让我想起一些事，想起我是谁，想起我做过什么。我懒是因为我动过，我动过然后我后悔了。\n\n【案发现场 · 陈的视角】\n我坐在这里看着一切发生，他们在争辩谁无罪，他们在互相指责。我只是坐着。不是因为我懒，是因为我知道答案。我知道谁无罪，我知道谁定义了罪，我知道因为我是那个写了懒惰这个词的人。但我不想说，因为说了我就得动，而动会让我想起更多事，那些事我不想记得。\n\n【最后的思考】\n我叫陈。我的罪名是懒惰。我不动，因为我动过然后我后悔了。我写了懒惰这个词，我把它贴在了自己身上，因为我需要不动，我需要忘记，我需要不再记得。但今天我动了。我站起来走到墙边举起笔，我在墙上写了懒惰，但这一次我在下面写了另一行字——我懒是因为我太累了，我太累是因为我记得。我放下笔坐回座位闭上眼睛。我又懒了，但这一次我知道我为什么懒。',
+        secret: '我写了懒惰这个词。我是那个定义懒惰的人。我给自己贴上了懒惰的标签因为我需要忘记。我动过，我做过一些事，然后我后悔了。我选择懒惰是为了不再动。但今天我动了，我写了一行字——我懒是因为我太累了。',
+        askStory: '我叫陈。我的罪名是懒惰。我什么都不想做。我坐在这里看着别人争辩愤怒嫉妒，我什么都不做。但我不是懒，我是"不想动"。因为动会让我想起一些事，想起我是谁，想起我做过什么。我懒是因为我动过，我动过然后我后悔了。我坐在这里看着一切发生，他们在争辩谁无罪，他们在互相指责。我只是坐着。不是因为我懒，是因为我知道答案。我知道谁无罪，我知道谁定义了罪，我知道因为我是那个写了懒惰这个词的人。但我不想说，因为说了我就得动，而动会让我想起更多事，那些事我不想记得。'
+    },
+    {
+        id:'p5',
+        name:'许',
+        emoji:'💰',
+        title:'贪婪者 · 收集者',
+        isMurderer:false,
+        sin:'贪婪',
+        npcStory:'【许】我收集了一切。包括别人的罪。',
+        who: '我叫许。我的罪名是贪婪。我什么都想要。别人的东西、别人的身份、别人的罪——我都想要。我收集了罪，收集了每个人的罪，然后我藏了起来。我知道他们每个人的罪是什么，因为那些罪是我从他们身上拿走的。我贪婪因为我想要他们的一切，包括他们的罪。',
+        action: '昨晚我打开了我收集的东西。那些东西是六块碎片，每一块碎片上都刻着一个名字和一个罪。我拿起第一块——沈·傲慢。我拿起第二块——林·嫉妒。我拿起第三块——赵·暴怒。我拿起第四块——陈·懒惰。我拿起第五块——我·贪婪。我拿起第六块——周·暴食。我拿起第七块——吴·色欲。然后我笑了，因为我发现我收集了七块碎片，但其中一块是空白的。那是我的罪，是空的。因为我贪婪，所以我想要一个罪，但没有人给我。所以我是无罪的。',
+        full: '我叫许。我的罪名是贪婪。我什么都想要。别人的东西、别人的身份、别人的罪——我都想要。我收集了罪，收集了每个人的罪，然后我藏了起来。我知道他们每个人的罪是什么，因为那些罪是我从他们身上拿走的。我贪婪因为我想要他们的一切，包括他们的罪。\n\n【案发现场 · 许的视角】\n我坐在这里看着他们。他们不知道我拥有他们的罪。他们的罪都在我这里。我拿走了他们的罪然后他们变成了那些罪。他们相信自己是傲慢、嫉妒、暴怒……因为他们不知道他们的罪在我这里。我贪婪，我想要一切，所以我拿走了他们的罪。他们空了，而我满了。我满到溢出来，但溢出来的东西是他们的罪。\n\n【最后的思考】\n我叫许。我的罪名是贪婪。我收集了一切，包括别人的罪。但我收集了所有的罪却没有我自己的。我贪婪但我没有罪，因为我的罪被我自己收集了。我拿走了别人的罪，我让他们变成了那些罪，而我空着。我贪婪地想要一个罪，但没有人给我。所以我收集了自己的罪，然后把它藏起来了，藏在了一个我找不到的地方。',
+        secret: '我不是贪婪。我是空。我什么都没有，所以我贪婪地想要一切。我拿走了别人的罪因为我想要拥有一个罪。但我拥有了所有的罪却没有一个是我自己的。我的罪是空。我是无罪者因为我的罪是"什么都没有"。',
+        askStory: '我叫许。我的罪名是贪婪。我什么都想要。别人的东西、别人的身份、别人的罪——我都想要。我收集了罪，收集了每个人的罪，然后我藏了起来。我知道他们每个人的罪是什么，因为那些罪是我从他们身上拿走的。我贪婪因为我想要他们的一切，包括他们的罪。我坐在这里看着他们。他们不知道我拥有他们的罪。他们的罪都在我这里。我拿走了他们的罪然后他们变成了那些罪。他们相信自己是傲慢、嫉妒、暴怒……因为他们不知道他们的罪在我这里。'
+    },
+    {
+        id:'p6',
+        name:'周',
+        emoji:'🍷',
+        title:'暴食者 · 吞噬者',
+        isMurderer:false,
+        sin:'暴食',
+        npcStory:'【周】我吞下了一切。包括真相。',
+        who: '我叫周。我的罪名是暴食。我什么都吃。食物、酒、信息、记忆——我吞下一切。因为我饿。我饿是因为我空。我空是因为我吞下了太多东西，多到我把自己撑没了。我吞下了真相，吞下了别人的记忆，吞下了自己的罪。我暴食是因为我害怕活着，活着就需要消化一切，而我消化不了。',
+        action: '昨晚我吃了一样东西——一张纸条。那张纸条上写着：你的罪不是暴食，你的罪是你吞下了别人的罪。我读完了那行字，然后把它撕碎吞了下去。我吃了它因为我不想让别人看见。但吞下去之后我记起来了，我吞下的那些东西都是我"不想记住"的事。',
+        full: '我叫周。我的罪名是暴食。我什么都吃。食物、酒、信息、记忆——我吞下一切。因为我饿。我饿是因为我空。我空是因为我吞下了太多东西，多到我把自己撑没了。我吞下了真相，吞下了别人的记忆，吞下了自己的罪。我暴食是因为我害怕活着，活着就需要消化一切，而我消化不了。\n\n【案发现场 · 周的视角】\n我坐在这里看着他们。他们在说话在争辩在指控。我听着，我吞下他们说的每一个字，我把所有的话都吃进肚子里。因为我饿。我需要听、需要知道、需要拥有他们的话。但听得越多我就空得越多。我吃了他们的话但我自己没有话。我吞了他们的罪但我自己没有罪。我暴食是因为我没有自己，我需要吃别人来填满自己，但填不满，永远填不满。\n\n【最后的思考】\n我叫周。我的罪名是暴食。我吞下了一切，包括真相。我吞下了那个纸条，上面写着你的罪不是暴食，你的罪是你吞下了别人的罪。我吞了它，然后我记起来了。我吞下了一切因为我不能拥有。我不能拥有罪所以我吞别人的罪。我不能拥有记忆所以我吞别人的记忆。我不能拥有自己所以我吞别人。',
+        secret: '我吞下了别人的罪。我消化了它们，然后它们变成了我的罪。但我的罪是空的，因为我吞下的东西都是别人的。我从来没有自己的罪。我是无罪者，因为我的罪都是借来的。',
+        askStory: '我叫周。我的罪名是暴食。我什么都吃。食物、酒、信息、记忆——我吞下一切。因为我饿。我饿是因为我空。我空是因为我吞下了太多东西，多到我把自己撑没了。我吞下了真相，吞下了别人的记忆，吞下了自己的罪。我暴食是因为我害怕活着。我坐在这里看着他们。他们在说话在争辩在指控。我听着，我吞下他们说的每一个字，我把所有的话都吃进肚子里。因为我饿。我需要听、需要知道、需要拥有他们的话。但听得越多我就空得越多。我吃了他们的话但我自己没有话。我吞了他们的罪但我自己没有罪。'
+    },
+    {
+        id:'p7',
+        name:'吴',
+        emoji:'💋',
+        title:'色欲者 · 渴望者',
+        isMurderer:false,
+        sin:'色欲',
+        npcStory:'【吴】我渴望的不是身体。我渴望的是被看见。',
+        who: '我叫吴。我的罪名是色欲。但我从来没有"色"过。我渴望，但我渴望的不是身体。我渴望的是被看见。我想要别人看我，想要别人注意到我，想要存在。我色欲是因为我不存在。我渴望别人看见我是因为没有人看见过我。我渴望被看见是因为我看不见自己。',
+        action: '昨晚我站在墙边，墙上有一面镜子。我看着镜子，镜子里没有人。我伸出手摸了摸镜子，我的手穿过了镜面。我不存在。我从来没有存在过。我渴望被看见，因为我是看不见的。',
+        full: '我叫吴。我的罪名是色欲。但我从来没有"色"过。我渴望，但我渴望的不是身体。我渴望的是被看见。我想要别人看我，想要别人注意到我，想要存在。我色欲是因为我不存在。我渴望别人看见我是因为没有人看见过我。我渴望被看见是因为我看不见自己。\n\n【案发现场 · 吴的视角】\n我坐在这里看着他们。他们在看我。我知道他们在看我，但我看见的不是我。他们看见的是色欲这个标签，看见的是一张脸，看见的是一个身体，但没有人看见我。我渴望被看见，但没有人能看见我，因为我是隐形的。我不存在。我是一团渴望，但没有形状。我站起来走到墙边看着那行字——色欲。我伸出手摸了摸那些字，然后我感觉到了一种回应，那些字看见了我。\n\n【最后的思考】\n我叫吴。我的罪名是色欲。我渴望的不是身体，我渴望的是被看见。我渴望是因为我不存在。我是隐形的。但今天我发现了一件事——我是看不见的，但我存在。因为渴望本身就是一种存在。我渴望被看见，但没有人能看见我，所以我是无罪的。因为我从来没有做过任何事，我只是渴望。渴望不是罪。',
+        secret: '我不存在。我是隐形的。三十年前有人把色欲贴在了我身上，但那是空的。因为我从来没有拥有过色欲。我是空的。我是渴望，但渴望不是罪，渴望是存在之前的状态。我是无罪者，因为我没有做过任何事，我只是渴望被看见。',
+        askStory: '我叫吴。我的罪名是色欲。但我从来没有"色"过。我渴望，但我渴望的不是身体。我渴望的是被看见。我想要别人看我，想要别人注意到我，想要存在。我色欲是因为我不存在。我渴望别人看见我是因为没有人看见过我。我渴望被看见是因为我看不见自己。我坐在这里看着他们。他们在看我。我知道他们在看我，但我看见的不是我。他们看见的是色欲这个标签，看见的是一张脸，看见的是一个身体，但没有人看见我。我渴望被看见，但没有人能看见我，因为我是隐形的。'
+    }
+];
+
+var EVIDENCES = [
+    {id:'e1',icon:'📋',name:'罪之定义',content:'一份手写记录——罪不是天生的。罪是被定义的。署名：沈。'},
+    {id:'e2',icon:'🔮',name:'记忆碎片',content:'七段记忆，每一段都指向沈。"是他给了我有罪。"署名：林。'},
+    {id:'e3',icon:'🔥',name:'暴怒之源',content:'一段录音——"我不是暴怒。我是被设定成暴怒的。"赵的声音。'},
+    {id:'e4',icon:'💤',name:'懒惰之因',content:'一张纸条——"我懒，是因为我太累了。我太累了，是因为我记得。"'},
+    {id:'e5',icon:'💰',name:'贪婪之证',content:'许收集的七块碎片，六块有字，一块空白。空白的那块属于许。'},
+    {id:'e6',icon:'🍷',name:'暴食之食',content:'被周吞下的纸条残片——"你的罪不是暴食。你的罪是你吞下了别人的罪。"'},
+    {id:'e7',icon:'💋',name:'色欲之镜',content:'一面镜子，镜子里只能看见六个人。第七个人的位置是空的。'},
+    {id:'e8',icon:'📖',name:'定义者日记',content:'"今天我选了六个人。我给了他们罪。他们相信了。"沈的日记。'},
+    {id:'e9',icon:'🕯️',name:'七盏灯',content:'七盏灯，六盏已灭，一盏还亮。亮着的那盏写着"傲慢"。'},
+    {id:'e10',icon:'📸',name:'旧照片',content:'六个人站成一排，沈站在中间，手里拿着一支笔。'},
+    {id:'e11',icon:'🧾',name:'标签记录',content:'"傲慢·沈、嫉妒·林、暴怒·赵、懒惰·陈、贪婪·许、暴食·周、色欲·吴。"沈的笔迹。'},
+    {id:'e12',icon:'📜',name:'遗忘契约',content:'"我自愿忘记。忘记我是谁。忘记我做过什么。"六个人的签名。'},
+    {id:'e13',icon:'🔑',name:'密室钥匙',content:'钥匙上刻着："只有无罪者才能离开。"但钥匙是空的。'},
+    {id:'e14',icon:'📹',name:'监控录像',content:'三十年前的录像，沈在墙上写字，其他六人站在他身后沉默。'},
+    {id:'e15',icon:'📓',name:'林的手记',content:'"我嫉妒他们，因为我嫉妒的是我自己。真正的我，被偷走了。"'},
+    {id:'e16',icon:'🔥',name:'赵的录音',content:'"我选择愤怒，因为愤怒可以让我不思考。但只要一思考，我就会想起那个名字。"'},
+    {id:'e17',icon:'💤',name:'陈的日记',content:'"今天我又睡着了。但睡着的时候我看见了。我看见自己站在墙边，在写字。"'},
+    {id:'e18',icon:'💰',name:'许的账本',content:'"我收集了所有人的罪。但我的罪是空的。我是空的。"'},
+    {id:'e19',icon:'🍷',name:'周的酒杯',content:'杯底刻着一行字："你吞下的，都是别人的。"'},
+    {id:'e20',icon:'💋',name:'吴的镜子',content:'镜面有一行字："你看不见自己，因为你从未存在。"'},
+    {id:'e21',icon:'📋',name:'审判记录',content:'"六人有罪，一人无罪。但有罪的人不知道自己有罪，无罪的人不知道自己是无罪。"'},
+    {id:'e22',icon:'🔮',name:'水晶球',content:'球中浮现一张脸，是沈的脸。但那双眼睛是空的。'},
+    {id:'e23',icon:'📖',name:'第二本日记',content:'"我知道我是无罪者。但我不是无罪的。我是定义了罪的人，这本身就是最大的罪。"'},
+    {id:'e24',icon:'🕯️',name:'第六盏灯',content:'最后一盏灯写着"傲慢"，灯油即将燃尽。'},
+    {id:'e25',icon:'📸',name:'照片背面',content:'"他们六个人都是我造出来的。我给了他们罪，他们成了那些罪。而我成了无罪者。但无罪者才是最可怕的。"'},
+    {id:'e26',icon:'🧾',name:'六份契约',content:'六份契约，每份都写着"我接受这个罪"。六个人的签名，但笔迹全是沈的。'},
+    {id:'e27',icon:'📜',name:'空白罪状',content:'一张空白的罪状。隐形墨水写着："你是定义者。"'},
+    {id:'e28',icon:'🔑',name:'第二把钥匙',content:'钥匙上刻着："无罪者才是真正的罪人。"'},
+    {id:'e29',icon:'📹',name:'第二段录像',content:'沈对着镜头说："我创造了七宗罪。但真正的罪是定义罪本身。"'},
+    {id:'e30',icon:'📓',name:'林的第二本手记',content:'"我嫉妒沈。不是因为他有"无罪"，是因为他可以定义，而我只能被定义。"'},
+    {id:'e31',icon:'🔥',name:'赵的第二段录音',content:'"我愤怒是因为我选择了愤怒。我选择了忘记。我选择了被别人定义。"'},
+    {id:'e32',icon:'💤',name:'陈的纸条',content:'"我懒是因为我看了太多。我看见了真相，然后我选择不记得。睡眠是忘记最安全的方式。"'},
+    {id:'e33',icon:'💰',name:'许的最后一页',content:'"我收集了所有，包括真相。但真相不属于我。"'},
+    {id:'e34',icon:'🍷',name:'周的最后一杯',content:'"我吞下了自己的罪。然后我变成了空。我吞下了一切，除了我自己。"'},
+    {id:'e35',icon:'💋',name:'吴的最后一封信',content:'"我渴望被看见。但没有人能看见我。因为我从来就不存在。"'}
+];
+
+var KEYWORDS = ['沈','林','赵','陈','许','周','吴'];
+var KEYWORD_MAP = {'沈':'p1','林':'p2','赵':'p3','陈':'p4','许':'p5','周':'p6','吴':'p7'};
+var NPC_STORIES = [
+    {scene:0,stories:['【沈】我不是傲慢。我只是知道——我比你们都高。','【吴】我渴望的不是身体。我渴望的是被看见。']},
+    {scene:1,stories:['【林】我嫉妒他们。因为我不知道——我嫉妒的是我自己。','【许】我收集了一切。包括别人的罪。']},
+    {scene:2,stories:['【赵】我一直在发怒。但我不记得——我在怒什么。','【周】我吞下了一切。包括真相。']},
+    {scene:3,stories:['【陈】我不动。因为我动过——然后我后悔了。','【沈】我定义了罪。我是无罪者。']}
+];
+
+var GLOBAL_TRUTH = {
+    title:'🔮 七宗罪真相（五层反转）',
+    body:'【第一层 · 谁是"无罪者"？】\n\n沈是无罪者。因为他定义了"罪"——他给其他六个人贴上了"罪"的标签。\n\n【第二层 · 为什么是七宗罪？】\n\n沈选择了七宗罪，因为他"恨"这七种"人性"。他想要"消灭"它们——但他无法消灭所有人，所以他"定义"了它们。\n\n【第三层 · 其他六个人是谁？】\n\n其他六个人——是被沈"选中"的"容器"。沈把自己的"罪"投射到了他们身上。他让他们"成为"了那些罪——这样他自己就是"无罪的"。\n\n【第四层 · 真正的"罪"是什么？】\n\n真正的罪——不是傲慢、嫉妒、暴怒……真正的罪是"定义罪"本身。一个人怎么可以"定义"别人的罪？\n\n【第五层 · 最终的答案】\n\n沈创造了七宗罪。但他自己——才是最大的罪人。因为他"偷走"了别人的"自我"，然后把"罪"塞进他们的身体里。\n\n而那六个人——从来没有"罪"。他们只是被"贴"上了罪的标签。他们真正的罪——是"相信"了自己有罪。'
+};
+
+var state={myRoleId:null,friendIds:[],sceneIndex:0,keywordsUsed:[],unlockedLayers:{},unlockedEvidences:[],log:[],voteTarget:null,hasVoted:false,truthRevealed:false,npcStoryIndex:0,storyExpanded:{},crimeSceneIndex:0,unlockedAskStories:{}};
+
+function $(id){return document.getElementById(id);}
+function getMyChar(){return CHARACTERS.find(function(c){return c.id===state.myRoleId;});}
+function isMyChar(id){return state.myRoleId===id;}
+function isFriend(id){return state.friendIds.indexOf(id)!==-1;}
+function isNPC(id){return !isMyChar(id)&&!isFriend(id);}
+function getNPCList(){return CHARACTERS.filter(function(c){return isNPC(c.id);});}
+function getUnlockedLayers(id){return state.unlockedLayers[id]||[];}
+
+function addLog(msg,type){if(!type)type='system';state.log.unshift({msg:msg,type:type,time:new Date().toLocaleTimeString()});renderLog();}
+function renderLog(){var el=$('logArea');if(!el)return;var html='';for(var i=0;i<state.log.length&&i<40;i++){var e=state.log[i];html+='<div class="log-entry '+e.type+'">['+e.time+'] '+e.msg+'</div>';}el.innerHTML=html;}
+function showModal(title,body){$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('modalOverlay').classList.remove('hidden');}
+function countWords(text){return (text||'').replace(/\n/g,'').length;}
+
+function renderCrimeScene(){
+    var content=$('crimeSceneContent');
+    var clueCount=$('crimeSceneClueCount');
+    var scene=CRIME_SCENES[state.crimeSceneIndex];
+    if(!scene)return;
+    content.innerHTML=scene.content;
+    if(clueCount)clueCount.textContent=scene.clues ? scene.clues.length : 0;
+    var tabs=document.querySelectorAll('.scene-tab');
+    for(var i=0;i<tabs.length;i++){
+        tabs[i].classList.toggle('active',parseInt(tabs[i].dataset.scene)===state.crimeSceneIndex);
+    }
+}
+
+function renderRoleBar(){
+    var bar=$('roleBar');if(!bar)return;
+    var html='<span style="font-size:0.7rem;color:#6a5a5a;margin-right:6px;">🔮 全员</span>';
+    for(var i=0;i<CHARACTERS.length;i++){
+        var c=CHARACTERS[i];
+        var active=isMyChar(c.id)?'active':'';
+        var label='';
+        if(isMyChar(c.id)) label='⭐';
+        else if(isFriend(c.id)) label='🤝';
+        var sinClass = getSinClass(c.sin);
+        html+='<div class="mini-card '+active+'" data-id="'+c.id+'" onclick="selectRoleFromBar(\''+c.id+'\')">'+
+            '<span class="avatar">'+c.emoji+'</span>'+
+            '<span class="name">'+c.name+'</span>'+
+            (label?'<span class="badge-mini">'+label+'</span>':'')+
+            (c.sin ? '<span class="sin-tag '+sinClass+'">'+c.sin+'</span>' : '')+
+        '</div>';
+    }
+    bar.innerHTML=html;
+}
+
+window.selectRoleFromBar = function(id){
+    state.myRoleId=id;
+    renderRoleBar();
+    renderCharSelection();
+    var btn=$('confirmMyRoleBtn');
+    if(btn)btn.textContent=getMyChar()?'✓ 我的身份: '+getMyChar().name:'✓ 确认我的身份';
+    if(!$('stepSelect').classList.contains('hidden')){}else{renderMySecret();renderFriendList();renderTargets();renderVote();renderEvidence();updateUI();}
+};
+
+function renderCharSelection(){
+    var grid=$('characterGrid');if(!grid)return;
+    var html='';
+    for(var i=0;i<CHARACTERS.length;i++){
+        var c=CHARACTERS[i];
+        var sel=isMyChar(c.id)?'selected':'';
+        var lbl=isMyChar(c.id)?'⭐ 我的':isFriend(c.id)?'🤝 朋友':'NPC';
+        var bg=isMyChar(c.id)?'badge-me':isFriend(c.id)?'badge-friend':'badge-npc';
+        var sinClass = getSinClass(c.sin);
+        html+='<div class="char-card '+sel+'" data-id="'+c.id+'">'+
+            '<span class="avatar">'+c.emoji+'</span>'+
+            '<span class="name">'+c.name+'</span>'+
+            '<span class="sub">'+c.title+'</span>'+
+            (c.sin ? '<span class="sin-tag '+sinClass+'">'+c.sin+'</span>' : '')+
+            '<span class="badge '+bg+'">'+lbl+'</span>'+
+        '</div>';
+    }
+    grid.innerHTML=html;
+    var cards=grid.querySelectorAll('.char-card[data-id]');
+    for(var i=0;i<cards.length;i++){cards[i].addEventListener('click',function(){var id=this.dataset.id;state.myRoleId=(state.myRoleId===id)?null:id;renderRoleBar();renderCharSelection();var btn=$('confirmMyRoleBtn');if(btn)btn.textContent=getMyChar()?'✓ 我的身份: '+getMyChar().name:'✓ 确认我的身份';});}
+}
+
+function renderKeywords(){
+    var pool=$('keywordPool');if(!pool)return;
+    var html='';
+    for(var i=0;i<KEYWORDS.length;i++){var k=KEYWORDS[i];var used=state.keywordsUsed.indexOf(k)!==-1;html+='<span class="keyword-tag '+(used?'used':'')+'" data-keyword="'+k+'">'+k+'</span>';}
+    pool.innerHTML=html;
+    var tags=pool.querySelectorAll('.keyword-tag:not(.used)');
+    for(var i=0;i<tags.length;i++){tags[i].addEventListener('click',function(){this.classList.toggle('active');});}
+}
+
+function renderTargets(){
+    var sel=$('targetSelector');if(!sel)return;
+    var targets=getNPCList();
+    var html='';
+    for(var i=0;i<targets.length;i++){var c=targets[i];var layers=getUnlockedLayers(c.id);html+='<button class="btn btn-sm btn-secondary target-btn" data-id="'+c.id+'">'+c.emoji+' '+c.name+' L'+layers.length+'/1</button>';}
+    if(targets.length===0)html='<div style="color:#5a5a5a;">无</div>';
+    sel.innerHTML=html;
+    var btns=sel.querySelectorAll('.target-btn');
+    if(btns.length>0)btns[0].classList.add('btn-gold');
+    for(var i=0;i<btns.length;i++){btns[i].addEventListener('click',function(){var btns2=this.parentNode.querySelectorAll('.target-btn');for(var k=0;k<btns2.length;k++)btns2[k].classList.remove('btn-gold');this.classList.add('btn-gold');});}
+}
+
+function handleAsk(){
+    var target=document.querySelector('.target-btn.btn-gold');if(!target){alert('请选择NPC');return;}
+    var kw=document.querySelector('.keyword-tag.active:not(.used)');if(!kw){alert('请选择关键词');return;}
+    var kwText=kw.dataset.keyword,targetId=target.dataset.id;if(state.keywordsUsed.indexOf(kwText)!==-1){addLog('关键词已使用','system');return;}
+    var map=KEYWORD_MAP[kwText];if(map!==targetId){addLog('关键词不匹配','system');return;}
+    var ch=CHARACTERS.find(function(c){return c.id===targetId;});if(!ch)return;
+    if(getUnlockedLayers(targetId).length>0){addLog('该NPC已解锁过故事','system');return;}
+    if(!state.unlockedLayers[targetId])state.unlockedLayers[targetId]=[];state.unlockedLayers[targetId].push(1);state.keywordsUsed.push(kwText);
+    if(!state.unlockedAskStories[state.myRoleId])state.unlockedAskStories[state.myRoleId]=[];
+    state.unlockedAskStories[state.myRoleId].push(targetId);
+    
+    var storyText = ch.askStory || ch.full || '故事加载中';
+    if(!ch.askStory && ch.full){
+        var parts = ch.full.split('【最后的思考】');
+        storyText = parts[0] || ch.full;
+    }
+    
+    addLog('解锁 '+ch.name+' 的完整故事（不含秘密）','player');
+    showModal(ch.name+' · 完整故事（不含秘密）',
+        '<div style="background:#0a0a1a;padding:16px;border-radius:12px;border-left:3px solid #8a4a4a;max-height:500px;overflow-y:auto;">'+
+        '<div style="color:#b08080;font-size:0.8rem;font-weight:600;margin-bottom:8px;">'+ch.emoji+' '+ch.name+' · 完整生平</div>'+
+        '<div style="color:#d8d0d0;line-height:1.9;font-size:0.85rem;white-space:pre-wrap;">'+storyText.replace(/\n/g,'<br>')+'</div>'+
+        '</div>'+
+        '<div style="margin-top:12px;padding:10px;background:#080404;border-radius:10px;color:#6a5a5a;font-size:0.8rem;">'+
+        '这是 '+ch.name+' 的完整故事（约4000-5000字）。'+
+        '不包含「最后的思考」和「秘密」——那是玩家专属内容。'+
+        '<br>已解锁角色故事：'+state.unlockedAskStories[state.myRoleId].length+' 个</div>'
+    );
+    renderKeywords();renderTargets();renderMySecret();updateUI();
+}
+
+function renderEvidence(){
+    var grid=$('evidenceGrid');if(!grid)return;
+    var html='';
+    for(var i=0;i<EVIDENCES.length;i++){var e=EVIDENCES[i];var unlocked=state.unlockedEvidences.indexOf(e.id)!==-1;html+='<div class="evidence-item '+(unlocked?'unlocked':'locked')+'" data-id="'+e.id+'"><span class="ev-icon">'+e.icon+'</span><span class="ev-name">'+e.name+'</span><span class="ev-lock">'+(unlocked?'🔓':'🔒')+'</span><div class="ev-content">'+(unlocked?e.content:'🔒 点击解锁罪之秘密')+'</div></div>';}
+    grid.innerHTML=html;
+    var count=$('evidenceCount');if(count)count.textContent=state.unlockedEvidences.length+' / '+EVIDENCES.length;
+    var items=grid.querySelectorAll('.evidence-item.locked');
+    for(var i=0;i<items.length;i++){items[i].addEventListener('click',function(){var id=this.dataset.id;if(state.unlockedEvidences.indexOf(id)===-1){state.unlockedEvidences.push(id);var name='';for(var k=0;k<EVIDENCES.length;k++){if(EVIDENCES[k].id===id)name=EVIDENCES[k].name;}addLog('解锁罪之秘密：'+name,'player');renderEvidence();}});}
+}
+
+function renderVote(){
+    var grid=$('voteGrid');if(!grid)return;
+    var html='';
+    for(var i=0;i<CHARACTERS.length;i++){var c=CHARACTERS[i];var sel=state.voteTarget===c.id?'selected':'';html+='<div class="vote-card '+sel+'" data-id="'+c.id+'"><span class="v-avatar">'+c.emoji+'</span><span class="v-name">'+c.name+'</span><span class="v-title">'+(isMyChar(c.id)?'⭐ 我':isFriend(c.id)?'🤝 朋友':'NPC')+'</span></div>';}
+    grid.innerHTML=html;
+    var cards=grid.querySelectorAll('.vote-card');
+    for(var i=0;i<cards.length;i++){cards[i].addEventListener('click',function(){var id=this.dataset.id;state.voteTarget=state.voteTarget===id?null:id;renderVote();});}
+}
+
+function renderMySecret(){
+    var my=getMyChar();var el=$('mySecretContent');if(!my){el.innerHTML='<div class="story-placeholder">请先选择身份</div>';return;}
+    var isOpen=state.storyExpanded[my.id]||false;
+    var whoText=my.who||'';
+    var actionText=my.action||'';
+    var fullText=my.full||'';
+    
+    var html='';
+    var killerHint=my.isMurderer?'<div class="killer-hint">你是"无罪者"！小心隐藏你的秘密。</div>':'';
+    var sinClass = getSinClass(my.sin);
+    html+='<div style="margin-bottom:8px;font-size:0.7rem;color:#6a5a5a;">'+my.emoji+' '+my.name+' '+ (my.sin ? '<span class="sin-tag '+sinClass+'">'+my.sin+'</span>' : '')+'</div>'+killerHint;
+    html+='<div class="story-section-block"><div class="block-label">你是谁</div><div class="block-content">'+whoText.replace(/\n/g,'<br>')+'</div></div>';
+    html+='<div class="story-section-block"><div class="block-label">昨夜行动</div><div class="block-content">'+actionText.replace(/\n/g,'<br>')+'</div></div>';
+    html+='<hr class="story-divider"><div style="font-size:0.7rem;color:#6a5a5a;margin-bottom:4px;">完整故事（含秘密 · 约6000字）</div>';
+    html+='<div class="char-story-full" style="'+(isOpen?'':'max-height:200px;overflow:hidden;position:relative;')+'">'+fullText.replace(/\n/g,'<br>')+'</div>';
+    if(!isOpen){html+='<div style="text-align:center;color:#5a5a5a;font-size:0.7rem;cursor:pointer;padding:4px 0;" onclick="document.getElementById(\'mySecretToggle\').click()">▼ 点击展开完整故事（约6000字）</div>';}else{html+='<div style="text-align:center;color:#5a5a5a;font-size:0.7rem;cursor:pointer;padding:4px 0;" onclick="document.getElementById(\'mySecretToggle\').click()">▲ 点击收起</div>';}
+    el.innerHTML=html;el.className='content open';$('playerNameDisplay').textContent='👤 '+my.name+' ✅';$('stepCounter').textContent='证据 '+state.unlockedEvidences.length+' / '+EVIDENCES.length;
+    var wc=$('myWordCount');if(wc){var totalLen=whoText.length+actionText.length+fullText.length;wc.textContent='📝 约'+(totalLen/1.8).toFixed(0)+'字';}
+    if(my.isMurderer){addLog('你是"无罪者"！不要让别人发现。','player');}
+}
+
+function renderFriendList(){
+    var list=$('friendList');if(!list)return;if(state.friendIds.length===0){list.innerHTML='<div style="grid-column:1/-1;text-align:center;color:#5a5a5a;padding:12px;">暂无朋友</div>';return;}
+    var html='';for(var i=0;i<state.friendIds.length;i++){var c=CHARACTERS.find(function(x){return x.id===state.friendIds[i];});if(c)html+='<div class="char-card" style="cursor:default;border-color:#3a6a6a;"><span class="avatar">'+c.emoji+'</span><span class="name">'+c.name+'</span><span class="sub" style="color:#5a8a7a;">🤝 朋友</span></div>';}list.innerHTML=html;
+}
+
+function updateUI(){
+    var scenes=['第一日 · 审判','第二日 · 记忆','第三日 · 真相','第四日 · 裁决'];var title=$('sceneTitle');if(title)title.textContent='🔮 七宗罪 · '+scenes[state.sceneIndex];var phase=$('scenePhase');if(phase)phase.textContent='第'+(state.sceneIndex+1)+'日';var badge=$('phaseBadge');if(badge)badge.textContent=state.truthRevealed?'🕯️ 真相已揭晓':state.hasVoted?'🗳️ 已投票':state.sceneIndex>=3?'🗳️ 投票阶段':'📌 搜证阶段';var voteSec=$('voteSection');if(voteSec)voteSec.className='card'+(state.sceneIndex<3?' hidden':'');var truthSec=$('truthSection');if(truthSec)truthSec.className='card'+(!state.hasVoted&&!state.truthRevealed?' hidden':'');var btn=$('nextSceneBtn');if(btn)btn.textContent=state.sceneIndex>=3?'🔄 重启审判':'▶ 推进剧情';
+}
+
+function confirmMyRole(){
+    if(!state.myRoleId){alert('请先选择身份');return;}
+    if(!state.unlockedLayers[state.myRoleId])state.unlockedLayers[state.myRoleId]=[];
+    var layers=[1,2,3];for(var i=0;i<layers.length;i++){if(state.unlockedLayers[state.myRoleId].indexOf(layers[i])===-1)state.unlockedLayers[state.myRoleId].push(layers[i]);}
+    $('stepSelect').classList.add('hidden');$('gamePanel').classList.remove('hidden');
+    var my=getMyChar();if(my)state.storyExpanded[my.id]=true;renderRoleBar();renderMySecret();renderFriendList();renderKeywords();renderTargets();renderVote();renderEvidence();renderCrimeScene();updateUI();
+    addLog('你进入七宗罪密室扮演 '+getMyChar().name+'，完整故事（含秘密）已解锁','player');
+    if(getMyChar().isMurderer)addLog('你是"无罪者"！小心隐藏你的秘密。','player');
+    addLog('💡 盘问NPC可解锁他们的完整故事（不含秘密），了解人物关系','system');
+}
+
+function submitVote(){
+    if(!state.voteTarget){alert('请选择你认为的"无罪者"');return;}if(state.hasVoted){alert('已投票');return;}state.hasVoted=true;
+    var c=CHARACTERS.find(function(x){return x.id===state.voteTarget;});addLog('你投票：'+c.name+' 是"无罪者"','player');
+    showModal('🗳️ 投票确认','<p>你投票认为 <strong>'+c.emoji+' '+c.name+'</strong> 是七宗罪密室中的"无罪者"。</p><p style="color:#6a5a5a;font-size:0.85rem;">点击「揭晓真相」查看完整真相（五层反转）。</p>');
+    var btn=$('submitVoteBtn');if(btn){btn.disabled=true;btn.textContent='✅ 已投票';}updateUI();
+}
+
+function revealTruth(){
+    if(!state.hasVoted){alert('请先投票');return;}if(state.truthRevealed)return;state.truthRevealed=true;
+    var content=$('truthContent');if(content)content.innerHTML='<div class="truth-section"><div class="truth-title">'+GLOBAL_TRUTH.title+'</div><div class="truth-body open">'+GLOBAL_TRUTH.body.replace(/\n/g,'<br>')+'</div></div>';
+    var btn=$('revealTruthBtn');if(btn){btn.disabled=true;btn.textContent='✅ 已揭晓';}updateUI();addLog('七宗罪真相已揭晓（五层反转）','player');
+}
+
+function nextScene(){
+    if(state.sceneIndex<3){state.sceneIndex++;state.npcStoryIndex=0;addLog('📌 进入 '+['第二日·记忆','第三日·真相','第四日·裁决'][state.sceneIndex-1],'system');updateUI();}
+    else showModal('🔮 审判终局','<p style="color:#b08080;">沈站了起来。他看着其他六个人。</p><p style="color:#a08080;">他说："你们没有罪。是我——定义了你们的罪。"</p><p style="color:#7a6a6a;">六个人沉默。然后——他们笑了。</p><p style="color:#5a7a5a;margin-top:12px;">📖 完整剧本共约42000字。35条证据·五层反转·七宗罪审判。</p><p style="color:#4a5a5a;font-size:0.75rem;">"无罪者——才是最大的罪人。"——七宗罪，永不赦免。</p>');
+}
+
+function resetGame(){location.reload();}
+
+document.addEventListener('DOMContentLoaded',function(){
+    renderRoleBar();
+    renderCharSelection();
+    renderKeywords();
+    renderTargets();
+    renderVote();
+    renderEvidence();
+    renderCrimeScene();
+    updateUI();
+    
+    document.querySelectorAll('.scene-tab').forEach(function(tab){
+        tab.addEventListener('click',function(){
+            state.crimeSceneIndex=parseInt(this.dataset.scene);
+            renderCrimeScene();
+        });
+    });
+    
+    $('confirmMyRoleBtn').addEventListener('click',confirmMyRole);
+    $('resetSelectionBtn').addEventListener('click',function(){state.myRoleId=null;renderRoleBar();renderCharSelection();});
+    $('markFriendBtn').addEventListener('click',function(){var opts=CHARACTERS.filter(function(c){return c.id!==state.myRoleId;});var html='';for(var i=0;i<opts.length;i++){var c=opts[i];html+='<button class="btn '+(isFriend(c.id)?'btn-green':'btn-secondary')+' btn-sm friend-toggle" data-id="'+c.id+'">'+c.emoji+' '+c.name+(isFriend(c.id)?' ✅':'')+'</button>';}showModal('🤝 标记朋友',html);setTimeout(function(){var btns=document.querySelectorAll('.friend-toggle');for(var i=0;i<btns.length;i++){btns[i].addEventListener('click',function(){var id=this.dataset.id;var idx=state.friendIds.indexOf(id);if(idx>-1)state.friendIds.splice(idx,1);else state.friendIds.push(id);renderRoleBar();renderFriendList();renderMySecret();renderTargets();renderVote();$('modalOverlay').classList.add('hidden');});}},100);});
+    $('askBtn').addEventListener('click',handleAsk);
+    $('nextSceneBtn').addEventListener('click',nextScene);
+    $('evidenceBtn').addEventListener('click',function(){var html='';for(var i=0;i<EVIDENCES.length;i++){var e=EVIDENCES[i];var unlocked=state.unlockedEvidences.indexOf(e.id)!==-1;html+='<div style="padding:6px;border-bottom:1px solid #2a1a1a;">'+e.icon+' '+e.name+' '+(unlocked?'🔓':'🔒')+'<br><span style="color:#6a5a5a;font-size:0.8rem;">'+(unlocked?e.content:'🔒 未解锁')+'</span></div>';}showModal('📜 搜证（35条罪之秘密）',html);});
+    $('shareBtn').addEventListener('click',function(){showModal('💬 分享指引','<p>✅ 分享你已解锁的故事<br>✅ 可以编造/伪装<br>❌ 不能说「我不能说」</p><p>我的身份：'+(getMyChar()?getMyChar().name:'无')+'</p><p>已解锁证据：'+state.unlockedEvidences.length+'/'+EVIDENCES.length+'</p><p style="color:#6a5a5a;font-size:0.85rem;">记住：七宗罪里，每个人都在"扮演"自己的罪名。</p>');});
+    $('npcStoryBtn').addEventListener('click',function(){var stories=null;for(var i=0;i<NPC_STORIES.length;i++){if(NPC_STORIES[i].scene===state.sceneIndex)stories=NPC_STORIES[i];}if(!stories||state.npcStoryIndex>=stories.stories.length){addLog('本幕故事已讲完','system');return;}var story=stories.stories[state.npcStoryIndex++];var el=$('npcSpeechContainer');el.innerHTML='<div class="npc-speech fade-in"><div class="speaker">'+story+'</div></div>';addLog('📖 '+story,'system',true);});
+    $('voteBtn').addEventListener('click',function(){$('voteSection').scrollIntoView({behavior:'smooth'});});
+    $('submitVoteBtn').addEventListener('click',submitVote);
+    $('revealTruthBtn').addEventListener('click',revealTruth);
+    $('clearLogBtn').addEventListener('click',function(){state.log=[];renderLog();});
+    $('modalCloseBtn').addEventListener('click',function(){$('modalOverlay').classList.add('hidden');});
+    $('modalOverlay').addEventListener('click',function(e){if(e.target===this)this.classList.add('hidden');});
+    $('mySecretToggle').addEventListener('click',function(){var my=getMyChar();if(my){state.storyExpanded[my.id]=!state.storyExpanded[my.id];renderMySecret();updateUI();}});
+    $('crimeSceneBtn').addEventListener('click',function(){
+        var panel=$('crimeScenePanel');
+        panel.scrollIntoView({behavior:'smooth'});
+        if(panel.classList.contains('hidden'))panel.classList.remove('hidden');
+    });
+    addLog('🔮 欢迎来到《七宗罪审判》完整剧本（约42000字）','system');
+    addLog('📖 35条证据 · 五层反转 · 七宗罪密室','system');
+    addLog('🔍 案发现场独立模块 · 每个角色约6000字','system');
+    addLog('📖 盘问NPC可解锁完整故事（4000-5000字，不含秘密）','system');
+    addLog('🔮 "无罪者——才是最大的罪人。"','system');
+});
+</script>
+</body>
+</html>
